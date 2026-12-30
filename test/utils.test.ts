@@ -106,6 +106,8 @@ describe("parse: invalid input returns null instead of throwing", () => {
   it("rejects unknown units", () => {
     expect(parse("5 potatoes")).toBe(null);
     expect(parse("10 lightyears")).toBe(null);
+    expect(parse("1 constructor")).toBe(null);
+    expect(parse("5 length")).toBe(null);
   });
 
   it("rejects non numeric junk", () => {

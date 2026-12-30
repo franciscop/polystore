@@ -1,58 +1,31 @@
 const times = /^(-?(?:\d+\.?\d*|\d*\.?\d+)(?:e[-+]?\d+)?)\s*([\p{L}]*)$/iu;
 
-interface ParseFunction {
-  (str: string | number | null | undefined): number | null;
-  millisecond: number;
-  msec: number;
-  ms: number;
-  second: number;
-  sec: number;
-  s: number;
-  "": number;
-  minute: number;
-  min: number;
-  m: number;
-  hour: number;
-  hr: number;
-  h: number;
-  day: number;
-  d: number;
-  week: number;
-  wk: number;
-  w: number;
-  year: number;
-  yr: number;
-  y: number;
-  month: number;
-  b: number;
-  [key: string]:
-    number | ((str: string | number | null | undefined) => number | null);
-}
+// Seconds per unit. No prototype, so "1 constructor" is not a unit
+const units: Record<string, number> = Object.create(null);
+units.millisecond = units.msec = units.ms = 0.001;
+units.second = units.sec = units.s = units[""] = 1;
+units.minute = units.min = units.m = units.s * 60;
+units.hour = units.hr = units.h = units.m * 60;
+units.day = units.d = units.h * 24;
+units.week = units.wk = units.w = units.d * 7;
+units.year = units.yr = units.y = units.d * 365.25;
+units.month = units.b = units.y / 12;
 
-const parse = function (
-  str: string | number | null | undefined,
-): number | null {
+// Human durations ("5min", "1 hour") into seconds, null if it's not one
+export function parse(str: string | number | null | undefined): number | null {
   if (str === null || str === undefined) return null;
   if (typeof str === "number") return str;
+  if (typeof str !== "string") {
+    throw new Error(`Not a string: ${str} (${typeof str})`);
+  }
   // ignore commas/placeholders
   const cleaned = str.trim().toLowerCase().replace(/[,_]/g, "");
-  let [_, value, units] = times.exec(cleaned) || [];
-  if (value === undefined) return null;
-  const unitValue =
-    (parse as any)[units] || (parse as any)[units.replace(/s$/, "")];
-  if (!unitValue) return null;
-  const result = unitValue * parseFloat(value);
-  return Math.round(result * 1000) / 1000;
-} as ParseFunction;
-
-parse.millisecond = parse.msec = parse.ms = 0.001;
-parse.second = parse.sec = parse.s = parse[""] = 1;
-parse.minute = parse.min = parse.m = parse.s * 60;
-parse.hour = parse.hr = parse.h = parse.m * 60;
-parse.day = parse.d = parse.h * 24;
-parse.week = parse.wk = parse.w = parse.d * 7;
-parse.year = parse.yr = parse.y = parse.d * 365.25;
-parse.month = parse.b = parse.y / 12;
+  const [, value, unit] = times.exec(cleaned) || [];
+  if (value === undefined || unit === undefined) return null;
+  const seconds = units[unit] ?? units[unit.replace(/s$/, "")];
+  if (seconds === undefined) return null;
+  return Math.round(seconds * parseFloat(value) * 1000) / 1000;
+}
 
 // "nanoid" imported manually
 // Something about improved GZIP performance with this string
@@ -76,5 +49,3 @@ export function unix(expires: number | null): number | null {
   const now = new Date().getTime();
   return expires === null ? null : now + expires * 1000;
 }
-
-export { parse };

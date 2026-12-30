@@ -1463,23 +1463,25 @@ api.get("/prices", { cache: shortCache });      // use a different cache
 
 ### @server/next
 
-> [!WARNING]
-> @server/next is still experimental, but it's the main reason I created Polystore and so I wanted to document it as well
-
-Server.js supports Polystore directly:
+Use a Polystore store to persist your own data in [@server/next](https://www.npmjs.com/package/@server/next) route handlers:
 
 ```ts
 import kv from "polystore";
 import server from "@server/next";
 
-const session = kv(new Map());
+const notes = kv(new Map()).prefix("note:");
 
-export default server({ session }).get("/", (ctx) => {
-  if (!ctx.session.counter) ctx.session.counter = 0;
-  ctx.session.counter++;
-  return `User visited ${ctx.session.counter} times`;
-});
+export default server()
+  .get("/notes/:id", async (ctx) => {
+    return (await notes.get(ctx.url.params.id)) ?? 404;
+  })
+  .put("/notes/:id", async (ctx) => {
+    await notes.set(ctx.url.params.id, ctx.body, { expires: "1d" });
+    return 204;
+  });
 ```
+
+Replace the `Map` with any other adapter, like Redis, to keep the data across restarts.
 
 
 ## Guides
